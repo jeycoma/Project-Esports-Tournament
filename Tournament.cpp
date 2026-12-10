@@ -171,8 +171,13 @@ Tournament::Tournament(std::string id, std::string tName, std::string tGame, int
       finishDate(tFinishDate), organizer(tOrganizer), targetBudget(tTargetBudget),
       sponsorAmount(tSponsorAmount), registrationFee(tRegistrationFee),
       prizePool(tPrizePool), status(tStatus), firstPlace(tFirstPlace),
+<<<<<<< HEAD
       secondPlace(tSecondPlace), thirdPlace(tThirdPlace), rules(tRules),
       detailedFormat(true) {}
+=======
+      secondPlace(tSecondPlace), thirdPlace(tThirdPlace),
+      rules(tRules.empty() ? "-" : tRules), detailedFormat(true) {}
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
 
 std::string Tournament::getId() const { return tournamentId; }
 std::string Tournament::getName() const { return name; }
@@ -195,8 +200,67 @@ std::string Tournament::getThirdPlace() const { return thirdPlace; }
 std::string Tournament::getRules() const { return rules; }
 bool Tournament::hasDetailedFormat() const { return detailedFormat; }
 
-void Tournament::setStatus(const std::string& newStatus) {
-    status = newStatus;
+void Tournament::setStatus(const std::string& newStatus) { status = newStatus; }
+void Tournament::setName(const std::string& newName) { name = newName; }
+void Tournament::setOrganizer(const std::string& newOrganizer) { organizer = newOrganizer; }
+
+void Tournament::setRegistrationDates(const std::string& openDate, const std::string& closeDate) {
+    registrationOpen = openDate;
+    registrationClose = closeDate;
+}
+
+void Tournament::setMatchDates(const std::string& startDate, const std::string& endDate) {
+    mainDate = startDate;
+    finishDate = endDate;
+}
+
+void Tournament::setSponsorAmount(long long amount) { sponsorAmount = amount; }
+
+void Tournament::setFinancials(long long fee, long long pool) {
+    registrationFee = fee;
+    prizePool = pool;
+}
+
+void Tournament::setWinners(const std::string& first, const std::string& second, const std::string& third) {
+    firstPlace = first;
+    secondPlace = second;
+    thirdPlace = third;
+}
+
+void Tournament::setRules(const std::string& newRules) {
+    rules = newRules.empty() ? "-" : newRules;
+}
+std::string Tournament::toCsvRow() const {
+    if (!detailedFormat) {
+        return tournamentId + "," + name + "," + game + "," +
+               std::to_string(maxSlots) + "," + status;
+    }
+
+    std::vector<std::string> columns;
+    columns.push_back(tournamentId);
+    columns.push_back(name);
+    columns.push_back(game);
+    columns.push_back(std::to_string(maxSlots));
+    columns.push_back(venue);
+    columns.push_back(registrationOpen);
+    columns.push_back(registrationClose);
+    columns.push_back(mainDate);
+    columns.push_back(finishDate);
+    columns.push_back(organizer);
+    columns.push_back(formatMoney(targetBudget));
+    columns.push_back(formatMoney(sponsorAmount));
+    columns.push_back(registrationFee == 0 ? "-" : formatMoney(registrationFee));
+    columns.push_back(formatMoney(prizePool));
+    columns.push_back(status);
+    columns.push_back(firstPlace);
+    columns.push_back(secondPlace);
+    columns.push_back(thirdPlace);
+    columns.push_back(rules.empty() ? "-" : rules);
+    return joinCsv(columns);
+}
+
+std::string Tournament::toAccountCsvRow() const {
+    return "," + toCsvRow();
 }
 
 void Tournament::setName(const std::string& newName) {
@@ -306,10 +370,15 @@ std::vector<Tournament> Tournament::loadTournaments() {
                 continue;
             }
 
+<<<<<<< HEAD
+=======
+            std::string loadedRules = (columns.size() >= 19 && !columns[18].empty()) ? columns[18] : "-";
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
             list.emplace_back(columns[0], columns[1], columns[2],
                               static_cast<int>(slotValue), columns[4], columns[5],
                               columns[6], columns[7], columns[8], columns[9],
                               targetBudget, sponsorAmount, registrationFee, prizePool,
+<<<<<<< HEAD
                               columns[14], columns[15], columns[16], columns[17],
                               columns.size() >= 19 ? columns[18] : "-");
         } else {
@@ -318,6 +387,12 @@ std::vector<Tournament> Tournament::loadTournaments() {
             if (columns.size() >= 6) {
                 list.back().setRules(columns[5]);
             }
+=======
+                              columns[14], columns[15], columns[16], columns[17], loadedRules);
+        } else {
+            list.emplace_back(columns[0], columns[1], columns[2],
+                              static_cast<int>(slotValue), columns[4]);
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
         }
     }
     return list;
@@ -377,6 +452,11 @@ void Tournament::refreshStatuses() {
             calculatedStatus = "Selesai";
         } else if (today >= mainDate) {
             calculatedStatus = "Sedang Berlangsung";
+<<<<<<< HEAD
+=======
+        } else if (today < openDate) {
+            calculatedStatus = "Segera Dibuka";
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
         } else if (today >= openDate && today <= closeDate &&
                    countRegisteredTeams(columns[0]) < slotValue) {
             calculatedStatus = "Open";

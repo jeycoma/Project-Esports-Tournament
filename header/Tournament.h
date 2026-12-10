@@ -20,7 +20,11 @@ private:
     long long sponsorAmount;
     long long registrationFee;
     long long prizePool;
+<<<<<<< HEAD
     std::string status; // Contoh: Open, Closed, Full
+=======
+    std::string status;
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
     std::string firstPlace;
     std::string secondPlace;
     std::string thirdPlace;
@@ -28,7 +32,10 @@ private:
     bool detailedFormat;
 
 public:
+<<<<<<< HEAD
     // Constructor
+=======
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
     Tournament();
     Tournament(std::string id, std::string tName, std::string tGame, int slots, std::string tStatus);
     Tournament(std::string id, std::string tName, std::string tGame, int slots,
@@ -41,7 +48,6 @@ public:
                std::string tSecondPlace, std::string tThirdPlace,
                std::string tRules = "-");
 
-    // Encapsulation (Getters & Setters)
     std::string getId() const;
     std::string getName() const;
     std::string getGame() const;
@@ -65,7 +71,10 @@ public:
     
     void setStatus(const std::string& newStatus);
     void setName(const std::string& newName);
+<<<<<<< HEAD
     void setMaxSlots(int newMaxSlots);
+=======
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
     void setOrganizer(const std::string& newOrganizer);
     void setRegistrationDates(const std::string& openDate, const std::string& closeDate);
     void setMatchDates(const std::string& startDate, const std::string& endDate);
@@ -77,7 +86,6 @@ public:
     std::string toCsvRow() const;
     std::string toAccountCsvRow() const;
 
-    // Fungsi Statis untuk Operasional File (CSV Handling khusus Turnamen)
     static std::vector<Tournament> loadTournaments();
     static bool saveTournament(const Tournament& t);
     static bool updateAllTournaments(const std::vector<Tournament>& tournaments);

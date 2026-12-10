@@ -16,9 +16,17 @@ public:
     void viewOpenTournaments();
     void registerTournament();
     void viewJoinedTournaments();
+<<<<<<< HEAD
 
     void menuProfile();
     void viewTournamentHistory();
+=======
+    void viewJoinedTournamentDetail();
+
+    void menuProfile();
+    void viewTournamentHistory();
+    void changeUsername();
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
     void changePassword();
     void deleteAccount();
 };

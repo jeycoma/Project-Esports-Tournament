@@ -47,6 +47,7 @@ std::string fitTableCell(const std::string& value, size_t width) {
     return value.substr(0, width - 3) + "...";
 }
 
+<<<<<<< HEAD
 bool isNumericTableCell(const std::string& value) {
     size_t position = value.compare(0, 2, "Rp") == 0 ? 2 : 0;
     bool hasDigit = false;
@@ -61,27 +62,37 @@ bool isNumericTableCell(const std::string& value) {
     return hasDigit;
 }
 
+=======
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
 void printTableBorder(const std::vector<size_t>& widths) {
     std::cout << "+";
     for (size_t width : widths) std::cout << std::string(width + 2, '-') << "+";
     std::cout << "\n";
 }
 
+<<<<<<< HEAD
 void printTableHeaderBorder(const std::vector<size_t>& widths) {
     std::cout << "+";
     for (size_t width : widths) std::cout << std::string(width + 2, '=') << "+";
     std::cout << "\n";
 }
 
+=======
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
 void printTableRow(const std::vector<std::string>& cells,
                    const std::vector<size_t>& widths) {
     std::cout << "|";
     for (size_t i = 0; i < widths.size(); ++i) {
         const std::string value = i < cells.size() ? fitTableCell(cells[i], widths[i]) : "";
+<<<<<<< HEAD
         std::cout << " ";
         if (isNumericTableCell(value)) std::cout << std::right;
         else std::cout << std::left;
         std::cout << std::setw(static_cast<int>(widths[i])) << value << " |";
+=======
+        std::cout << " " << std::left << std::setw(static_cast<int>(widths[i]))
+                  << value << " |";
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
     }
     std::cout << "\n";
 }
@@ -90,7 +101,11 @@ void printTableHeader(const std::vector<std::string>& headers,
                       const std::vector<size_t>& widths) {
     printTableBorder(widths);
     printTableRow(headers, widths);
+<<<<<<< HEAD
     printTableHeaderBorder(widths);
+=======
+    printTableBorder(widths);
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
 }
 
 void printTableFooter(const std::vector<size_t>& widths) {
@@ -300,6 +315,7 @@ bool persistTournamentChange(const Tournament& updated) {
 
     const std::string path = accountPath(updated.getOrganizer());
     std::vector<std::string> lines = FileManager::readFile(path);
+<<<<<<< HEAD
     if (!lines.empty()) {
         std::vector<std::string> header = splitCsv(lines[0]);
         if (header.size() == 19 && header[0] == "Password") {
@@ -307,6 +323,8 @@ bool persistTournamentChange(const Tournament& updated) {
             lines[0] = joinCsv(header);
         }
     }
+=======
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
     bool accountRowFound = false;
     for (size_t i = 3; i < lines.size(); ++i) {
         const std::vector<std::string> columns = splitCsv(lines[i]);
@@ -529,6 +547,7 @@ void Organizer::createTournament() {
     std::string finishDate;
     while (true) {
         registrationOpen = readCsvField("Tgl Open Registrasi (DD-MM-YYYY): ");
+<<<<<<< HEAD
         registrationClose = readCsvField("Tgl Close Registrasi (DD-MM-YYYY): ");
         mainDate = readCsvField("Tgl Main (DD-MM-YYYY): ");
         finishDate = readOptionalCsvField(
@@ -552,6 +571,49 @@ void Organizer::createTournament() {
             break;
         }
     }
+=======
+        if (Tournament::isValidDate(registrationOpen)) break;
+        std::cout << "[ERROR] Tanggal harus valid dan menggunakan format DD-MM-YYYY.\n";
+    }
+    while (true) {
+        registrationClose = readCsvField("Tgl Close Registrasi (DD-MM-YYYY): ");
+        if (!Tournament::isValidDate(registrationClose)) {
+            std::cout << "[ERROR] Tanggal harus valid dan menggunakan format DD-MM-YYYY.\n";
+        } else if (Tournament::compareDates(registrationOpen, registrationClose) > 0) {
+            std::cout << "[ERROR] Tgl Close Registrasi tidak boleh sebelum Tgl Open Registrasi.\n";
+        } else {
+            break;
+        }
+    }
+    while (true) {
+        mainDate = readCsvField("Tgl Main (DD-MM-YYYY): ");
+        if (!Tournament::isValidDate(mainDate)) {
+            std::cout << "[ERROR] Tanggal harus valid dan menggunakan format DD-MM-YYYY.\n";
+        } else if (Tournament::compareDates(registrationClose, mainDate) > 0) {
+            std::cout << "[ERROR] Tgl Main tidak boleh sebelum Tgl Close Registrasi.\n";
+        } else {
+            break;
+        }
+    }
+    while (true) {
+        finishDate = readOptionalCsvField(
+            "Tgl Selesai (DD-MM-YYYY; kosongkan jika sama dengan tgl main): ");
+        if (finishDate.empty()) {
+            finishDate = "-";
+            break;
+        }
+        if (!Tournament::isValidDate(finishDate)) {
+            std::cout << "[ERROR] Tanggal harus valid dan menggunakan format DD-MM-YYYY.\n";
+        } else if (Tournament::compareDates(mainDate, finishDate) > 0) {
+            std::cout << "[ERROR] Tgl Selesai tidak boleh sebelum Tgl Main.\n";
+        } else {
+            if (Tournament::compareDates(mainDate, finishDate) == 0) finishDate = "-";
+            break;
+        }
+    }
+    std::string rules = readOptionalCsvField("Rules Turnamen (Enter untuk default '-'): ");
+    if (rules.empty()) rules = "-";
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
 
     const long long targetBudget = readMoney("Target Anggaran (Rp): ");
     const long long sponsorAmount = readMoney("Dana Sponsor (Rp): ");
@@ -579,6 +641,10 @@ void Organizer::createTournament() {
     std::cout << "\n--- RINGKASAN RENCANA TURNAMEN ---\n";
     std::cout << "Turnamen                 : " << name << " (" << id << ")\n";
     std::cout << "Venue                    : " << venue << "\n";
+<<<<<<< HEAD
+=======
+    std::cout << "Rules                    : " << rules << "\n";
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
     std::cout << "Total Anggaran Terbaru   : Rp" << formatMoney(totalBudget) << "\n";
     std::cout << "Potongan Panitia (20%)   : Rp" << formatMoney(committeeShare) << "\n";
     std::cout << "Fee Registrasi           : "
@@ -595,7 +661,11 @@ void Organizer::createTournament() {
     Tournament tournament(id, name, game, maxSlots, venue,
                           registrationOpen, registrationClose, mainDate, finishDate,
                           username, targetBudget, sponsorAmount, registrationFee,
+<<<<<<< HEAD
                           prizePool, "Closed", "-", "-", "-");
+=======
+                          prizePool, "Closed", "-", "-", "-", rules);
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
     if (!Tournament::saveTournament(tournament)) {
         std::cout << "[GAGAL] Data turnamen tidak berhasil disimpan ke data/tournament.csv.\n";
         return;
@@ -645,7 +715,11 @@ void Organizer::viewAllTournaments() {
             std::cout << "Belum ada turnamen yang terdaftar.\n";
             return;
         }
+<<<<<<< HEAD
         const std::vector<size_t> widths = {8, 19, 12, 7, 23, 18};
+=======
+        const std::vector<size_t> widths = {8, 22, 14, 9, 24, 24};
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
         printTableHeader({"ID", "Nama Turnamen", "Game", "Slot", "Jadwal Main", "Status"},
                          widths);
         for (size_t i = 0; i < tournaments.size(); ++i) {
@@ -690,7 +764,11 @@ void Organizer::viewTournamentSummary(const Tournament& tournament) {
                       ? "-"
                       : "Rp" + formatMoney(tournament.getRegistrationFee())) << "\n";
     std::cout << "Tim Berpartisipasi:\n";
+<<<<<<< HEAD
     const std::vector<size_t> widths = {5, 30};
+=======
+    const std::vector<size_t> widths = {5, 32};
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
     printTableHeader({"No.", "Nama Tim"}, widths);
     for (size_t i = 0; i < teams.size(); ++i) {
         printTableRow({std::to_string(i + 1), teams[i].teamName}, widths);
@@ -710,7 +788,11 @@ void Organizer::viewMyTournaments() {
         long long revenue = 0;
         bool revenueValid = true;
         std::cout << "\n--- TURNAMEN ANDA ---\n";
+<<<<<<< HEAD
         const std::vector<size_t> widths = {8, 19, 12, 7, 23, 18};
+=======
+        const std::vector<size_t> widths = {8, 22, 14, 9, 24, 24};
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
         printTableHeader({"ID", "Nama Turnamen", "Game", "Slot", "Jadwal Main", "Status"},
                          widths);
         for (const Tournament& tournament : allTournaments) {
@@ -772,13 +854,23 @@ void Organizer::viewTournamentDetail(const std::string& tournamentId) {
 
         const std::vector<RegisteredTeam> teams = registeredTeams(tournamentId);
         const long long gross = grossBudget(tournament);
+<<<<<<< HEAD
         const bool canComplete = todayDate() == tournament.getMainDate();
+=======
+        const bool canComplete = tournament.getStatus() != "Selesai" &&
+                                 !hasTournamentResults(tournament) &&
+                                 todayDate() == tournament.getMainDate();
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
 
         std::cout << "\n--- DETAIL TURNAMEN ADMIN ---\n";
         std::cout << "ID Turnamen            : " << tournament.getId() << "\n";
         std::cout << "Nama Turnamen          : " << tournament.getName() << "\n";
         std::cout << "Game                   : " << tournament.getGame() << "\n";
         std::cout << "Venue                  : " << tournament.getVenue() << "\n";
+<<<<<<< HEAD
+=======
+        std::cout << "Rules                  : " << tournament.getRules() << "\n";
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
         std::cout << "Jadwal Registrasi      : " << tournament.getRegistrationOpen()
                   << " s/d " << tournament.getRegistrationClose() << "\n";
         std::cout << "Jadwal Main            : " << matchSchedule(tournament) << "\n";
@@ -804,7 +896,11 @@ void Organizer::viewTournamentDetail(const std::string& tournamentId) {
                   << formatMoney(tournament.getPrizePool()) << "\n";
         std::cout << "Status                 : " << tournament.getStatus() << "\n";
         std::cout << "Distribusi Juara:\n";
+<<<<<<< HEAD
         const std::vector<size_t> prizeWidths = {6, 28, 16};
+=======
+        const std::vector<size_t> prizeWidths = {6, 30, 18};
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
         printTableHeader({"Posisi", "Nama Tim", "Prize"}, prizeWidths);
         const long long firstPrize = percentage(tournament.getPrizePool(), 50);
         const long long secondPrize = percentage(tournament.getPrizePool(), 30);
@@ -817,7 +913,11 @@ void Organizer::viewTournamentDetail(const std::string& tournamentId) {
                        "Rp" + formatMoney(thirdPrize)}, prizeWidths);
         printTableFooter(prizeWidths);
         std::cout << "Daftar Tim:\n";
+<<<<<<< HEAD
         const std::vector<size_t> teamWidths = {5, 26, 18};
+=======
+        const std::vector<size_t> teamWidths = {5, 30, 22};
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
         printTableHeader({"No.", "Nama Tim", "Leader"}, teamWidths);
         for (size_t i = 0; i < teams.size(); ++i) {
             printTableRow({std::to_string(i + 1), teams[i].teamName,
@@ -834,7 +934,21 @@ void Organizer::viewTournamentDetail(const std::string& tournamentId) {
         const int choice = readChoice("Pilih (1-5): ");
         if (choice == 1) editTournament(tournamentId);
         else if (choice == 2) removeTeam(tournamentId);
+<<<<<<< HEAD
         else if (choice == 3 && canComplete) completeTournament(tournamentId);
+=======
+        else if (choice == 3 && canComplete) {
+            completeTournament(tournamentId);
+            Tournament afterCompletion;
+            if (findTournament(tournamentId, afterCompletion) &&
+                afterCompletion.getStatus() == "Selesai") {
+                std::cout << "\nTekan Enter untuk kembali ke Turnamen Anda...";
+                std::string pause;
+                std::getline(std::cin, pause);
+                return;
+            }
+        }
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
         else if (choice == 4) {
             deleteTournament(tournamentId);
             return;
@@ -858,18 +972,28 @@ void Organizer::editTournament(const std::string& tournamentId) {
     std::cout << "2. Ubah Jadwal Registrasi\n";
     std::cout << "3. Ubah Jadwal Main\n";
     std::cout << "4. Ubah Dana Sponsor\n";
+<<<<<<< HEAD
     std::cout << "5. Ubah Slot\n";
     std::cout << "6. Ubah Rules\n";
     std::cout << "7. Kembali\n";
     const int choice = readChoice("Pilih (1-7): ");
     if (choice == 7) return;
     if (choice < 1 || choice > 6) {
+=======
+    std::cout << "5. Kembali\n";
+    const int choice = readChoice("Pilih (1-5): ");
+    if (choice == 5) return;
+    if (choice < 1 || choice > 4) {
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
         std::cout << "[ERROR] Pilihan tidak valid.\n";
         return;
     }
 
     Tournament updated = tournament;
+<<<<<<< HEAD
     bool slotFinancialsChangedWithRegistrations = false;
+=======
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
     if (choice == 1) {
         updated.setName(readCsvField("Nama Turnamen Baru: "));
     } else if (choice == 2) {
@@ -929,6 +1053,7 @@ void Organizer::editTournament(const std::string& tournamentId) {
         std::cout << "Fee Registrasi: "
               << (fee == 0 ? "-" : "Rp" + formatMoney(fee)) << "\n";
         std::cout << "Prizepool: Rp" << formatMoney(pool) << "\n";
+<<<<<<< HEAD
     } else if (choice == 5) {
         const int slots = readPositiveInteger(
             "Ubah Slot (dari " + std::to_string(tournament.getMaxSlots()) + " slot): ");
@@ -979,6 +1104,11 @@ void Organizer::editTournament(const std::string& tournamentId) {
         ? "Simpan perubahan slot dan penyesuaian prizepool?"
         : "Simpan perubahan turnamen?";
     if (!confirmAction(confirmationPrompt)) {
+=======
+    }
+
+    if (!confirmAction("Simpan perubahan turnamen?")) {
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
         std::cout << "Perubahan dibatalkan.\n";
         return;
     }
@@ -1024,19 +1154,27 @@ void Organizer::removeTeam(const std::string& tournamentId) {
     }
 
     std::cout << "\n--- PILIH TIM UNTUK DIHAPUS ---\n";
+<<<<<<< HEAD
     const std::vector<size_t> widths = {5, 28, 20};
+=======
+    const std::vector<size_t> widths = {5, 32, 24};
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
     printTableHeader({"No.", "Nama Tim", "Leader"}, widths);
     for (size_t i = 0; i < teams.size(); ++i) {
         printTableRow({std::to_string(i + 1), teams[i].teamName,
                        teams[i].username}, widths);
     }
     printTableFooter(widths);
+<<<<<<< HEAD
     std::cout << "0. Batalkan\n";
     const int selected = readChoice("Nomor tim yang akan dihapus (0 untuk batal): ");
     if (selected == 0) {
         std::cout << "Penghapusan tim dibatalkan.\n";
         return;
     }
+=======
+    const int selected = readPositiveInteger("Nomor tim yang akan dihapus: ");
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
     if (static_cast<size_t>(selected) > teams.size()) {
         std::cout << "[ERROR] Nomor tim tidak ada dalam daftar.\n";
         return;
@@ -1153,12 +1291,15 @@ void Organizer::deleteTournament(const std::string& tournamentId) {
         std::cout << "[ERROR] Turnamen Anda tidak ditemukan.\n";
         return;
     }
+<<<<<<< HEAD
     const std::vector<RegisteredTeam> teams = registeredTeams(tournamentId);
     if (!teams.empty()) {
         std::cout << "[GAGAL] Turnamen tidak dapat dihapus karena sudah ada "
                      << teams.size() << " tim yang terdaftar.\n";
         return;
     }
+=======
+>>>>>>> 1e2811979c5ff79379f9b2e7bc110626bdfa4311
     if (!confirmAction("Hapus turnamen \"" + tournament.getName() + "\" dari data admin?")) {
         std::cout << "Penghapusan turnamen dibatalkan.\n";
         return;

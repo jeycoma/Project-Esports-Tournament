@@ -2,198 +2,492 @@
 #include "header/Tournament.h"
 #include "header/FileManager.h"
 #include <iostream>
+#include <iomanip>
 #include <sstream>
-#include <vector>
+#include <cstdio>
+#include <limits>
+
+static std::vector<std::string> splitCsv(const std::string& line) {
+    std::vector<std::string> cols;
+    std::stringstream ss(line);
+    std::string token;
+    while (std::getline(ss, token, ',')) {
+        cols.push_back(token);
+    }
+    if (!line.empty() && line.back() == ',') cols.push_back("");
+    return cols;
+}
+
+static std::string fitTableCell(const std::string& value, size_t width) {
+    if (value.size() <= width) return value;
+    if (width <= 3) return value.substr(0, width);
+    return value.substr(0, width - 3) + "...";
+}
+
+static bool isNumericTableCell(const std::string& value) {
+    size_t position = value.compare(0, 2, "Rp") == 0 ? 2 : 0;
+    bool hasDigit = false;
+    for (; position < value.size(); ++position) {
+        const char ch = value[position];
+        if (ch >= '0' && ch <= '9') {
+            hasDigit = true;
+        } else if (ch != '.' && ch != '/' && ch != '-') {
+            return false;
+        }
+    }
+    return hasDigit;
+}
+
+static void printTableBorder(const std::vector<size_t>& widths) {
+    std::cout << "+";
+    for (size_t width : widths) std::cout << std::string(width + 2, '-') << "+";
+    std::cout << "\n";
+}
+
+static void printTableHeaderBorder(const std::vector<size_t>& widths) {
+    std::cout << "+";
+    for (size_t width : widths) std::cout << std::string(width + 2, '=') << "+";
+    std::cout << "\n";
+}
+
+static void printTableRow(const std::vector<std::string>& cells,
+                          const std::vector<size_t>& widths) {
+    std::cout << "|";
+    for (size_t i = 0; i < widths.size(); ++i) {
+        const std::string value = i < cells.size() ? fitTableCell(cells[i], widths[i]) : "";
+        std::cout << " ";
+        if (isNumericTableCell(value)) std::cout << std::right;
+        else std::cout << std::left;
+        std::cout << std::setw(static_cast<int>(widths[i])) << value << " |";
+    }
+    std::cout << "\n";
+}
+
+static void printTableHeader(const std::vector<std::string>& headers,
+                             const std::vector<size_t>& widths) {
+    printTableBorder(widths);
+    printTableRow(headers, widths);
+    printTableHeaderBorder(widths);
+}
+
+static bool parseRupiah(const std::string& value, long long& amount, bool allowDash) {
+    if (allowDash && (value.empty() || value == "-")) {
+        amount = 0;
+        return true;
+    }
+
+    amount = 0;
+    bool hasDigit = false;
+    for (char ch : value) {
+        if (ch == '.') continue;
+        if (ch < '0' || ch > '9') return false;
+        hasDigit = true;
+        int digit = ch - '0';
+        if (amount > (std::numeric_limits<long long>::max() - digit) / 10) return false;
+        amount = amount * 10 + digit;
+    }
+    return hasDigit;
+}
+
+static std::string formatRupiah(long long amount) {
+    std::string digits = std::to_string(amount);
+    for (int position = static_cast<int>(digits.size()) - 3; position > 0; position -= 3) {
+        digits.insert(static_cast<size_t>(position), ".");
+    }
+    return digits;
+}
+
+static int readChoice(const std::string& prompt) {
+    int val;
+    while (true) {
+        std::cout << prompt;
+        std::cin >> val;
+        if (std::cin.fail()) {
+            std::cin.clear();
+            std::cin.ignore(10000, '\n');
+            std::cout << "[ERROR] Masukkan angka!\n";
+        } else {
+            std::cin.ignore(10000, '\n');
+            return val;
+        }
+    }
+}
 
 void Participant::showMenu() {
-    int choice;
-    do {
-        std::cout << "\n========================================\n";
-        std::cout << "         MENU PESERTA (PARTICIPANT)     \n";
-        std::cout << "========================================\n";
-        std::cout << "1. Lihat Daftar Turnamen Aktif\n";
-        std::cout << "2. Daftar ke Turnamen\n";
-        std::cout << "3. Cek Status Tim / Riwayat Saya\n";
-        std::cout << "4. Logout\n";
+    int choice = 0;
+    while (choice != 3) {
+        std::cout << "\n=== MENU PARTICIPANT ===\n";
+        std::cout << "1. Open Tournament\n";
+        std::cout << "2. Profile\n";
+        std::cout << "3. Log Out\n";
+        choice = readChoice("Pilih (1-3): ");
 
-        // Validasi input menu Participant (mencegah infinite loop jika input huruf)
-        while (true) {
-            std::cout << "Pilih opsi (angka): ";
-            std::cin >> choice;
+        if (choice == 1) menuOpenTournament();
+        else if (choice == 2) {
+            menuProfile();
+            if (username.empty()) break;
+        }
+        else if (choice != 3) std::cout << "[ERROR] Pilihan salah!\n";
+    }
+}
+void Participant::menuOpenTournament() {
+    int choice = 0;
+    while (choice != 3) {
+        std::cout << "\n--- OPEN TOURNAMENT ---\n";
+        std::cout << "1. List Turnamen Terbuka\n";
+        std::cout << "2. List Turnamen Diikuti\n";
+        std::cout << "3. Kembali\n";
+        choice = readChoice("Pilih (1-3): ");
 
-            if (std::cin.fail()) {
-                std::cin.clear();
-                std::cin.ignore(10000, '\n');
-                std::cout << "[ERROR] Input harus berupa angka! Coba lagi.\n";
-            } else {
-                std::cin.ignore(10000, '\n');
-                break;
+        if (choice == 1) {
+            viewOpenTournaments();
+            std::cout << "\n1. Daftar Turnamen\n2. Kembali\n";
+            if (readChoice("Pilih (1-2): ") == 1) {
+                registerTournament();
             }
+        } else if (choice == 2) {
+            viewJoinedTournaments();
+        } else if (choice != 3) {
+            std::cout << "[ERROR] Pilihan salah!\n";
         }
-
-        switch(choice) {
-            case 1: viewActiveTournaments(); break;
-            case 2: registerTournament(); break;
-            case 3: viewMyTeamStatus(); break;
-            case 4: std::cout << "Logging out dari akun peserta...\n"; break;
-            default: std::cout << "Opsi tidak valid! Pilih angka 1 sampai 4.\n";
-        }
-    } while(choice != 4);
+    }
 }
 
-// 1. Lihat Turnamen (Semua status dengan informasi slot)
-void Participant::viewActiveTournaments() {
-    std::vector<Tournament> list = Tournament::loadTournaments();
-    std::vector<std::string> participantLines = FileManager::readFile("data/participants.csv");
-    
-    std::cout << "\n--- DAFTAR SELURUH TURNAMEN ---\n";
-    if (list.empty()) {
-        std::cout << "Belum ada turnamen yang terdaftar di sistem saat ini.\n";
+void Participant::viewOpenTournaments() {
+    Tournament::refreshStatuses();
+    std::vector<std::string> lines = FileManager::readFile("data/tournament.csv");
+    std::vector<std::string> pLines = FileManager::readFile("data/participants.csv");
+
+    const std::vector<size_t> widths = {7, 15, 10, 7, 20, 14, 12};
+    printTableHeader({"ID", "Turnamen", "Game", "Slot", "Jadwal Main", "Venue", "Fee"},
+                     widths);
+
+    bool ada = false;
+    for (const std::string& line : lines) {
+        std::vector<std::string> c = splitCsv(line);
+        if (c.size() < 5 || c[0] == "ID_Turnamen" || c[0] == "ID") continue;
+        bool baru = (c.size() >= 15);
+        std::string status = baru ? c[14] : c[4];
+        if (status != "Open" && status != "OPEN") continue;
+        ada = true;
+
+        int jml = 0;
+        for (const std::string& pl : pLines) {
+            std::vector<std::string> pc = splitCsv(pl);
+            if (!pc.empty() && pc[0] == c[0]) jml++;
+        }
+
+        std::string tgl = "-";
+        if (baru && !c[7].empty()) {
+            tgl = c[7];
+            if (c.size() >= 9 && !c[8].empty() && c[8] != "-" && c[8] != c[7]) {
+                tgl += " s/d " + c[8];
+            }
+        }
+        std::string venue = (baru && !c[4].empty()) ? c[4] : "-";
+        long long feeAmount = 0;
+        if (baru && c.size() > 12 && !parseRupiah(c[12], feeAmount, true)) {
+            std::cout << "[ERROR] Fee turnamen " << c[0] << " tidak valid; turnamen dilewati.\n";
+            continue;
+        }
+        std::string fee = feeAmount == 0 ? "-" : "Rp" + formatRupiah(feeAmount);
+
+        printTableRow({c[0], c[1], c[2], std::to_string(jml) + "/" + c[3],
+                       tgl, venue, fee}, widths);
+    }
+    if (!ada) {
+        std::cout << "Belum ada turnamen Open.\n";
+        printTableRow({"-", "Belum ada turnamen", "-", "-", "-", "-", "-"}, widths);
+    }
+    printTableBorder(widths);
+}
+void Participant::registerTournament() {
+    Tournament::refreshStatuses();
+    std::string targetId;
+    std::cout << "\nMasukkan ID Turnamen: ";
+    std::cin >> targetId;
+    std::cin.ignore(10000, '\n');
+
+    std::vector<std::string> lines = FileManager::readFile("data/tournament.csv");
+    std::vector<std::string> sel;
+    for (const std::string& line : lines) {
+        std::vector<std::string> c = splitCsv(line);
+        if (c.size() >= 5 && c[0] == targetId) { sel = c; break; }
+    }
+
+    if (sel.empty()) { std::cout << "[GAGAL] ID Turnamen tidak ditemukan!\n"; return; }
+
+    bool baru = (sel.size() >= 15);
+    std::string status = baru ? sel[14] : sel[4];
+    if (status != "Open" && status != "OPEN") {
+        std::cout << "[GAGAL] Turnamen sudah ditutup (" << status << ").\n";
         return;
     }
 
-    for (const Tournament& t : list) {
-        // Hitung berapa tim yang sudah terdaftar untuk Tournament ID ini
-        int currentCount = 0;
-        for (const std::string& line : participantLines) {
-            std::stringstream ss(line);
-            std::string pTourId;
-            if (std::getline(ss, pTourId, ',')) {
-                if (pTourId == t.getId()) {
-                    currentCount++;
+    int maxSlots = 0;
+    try { maxSlots = std::stoi(sel[3]); } catch (...) { maxSlots = 0; }
+
+    std::vector<std::string> pLines = FileManager::readFile("data/participants.csv");
+    int count = 0;
+    for (const std::string& pl : pLines) {
+        std::vector<std::string> pc = splitCsv(pl);
+        if (pc.size() >= 4 && pc[0] == targetId) {
+            count++;
+            if (pc[3] == username) {
+                std::cout << "[INFO] Kamu sudah terdaftar dengan tim: " << pc[2] << "\n";
+                return;
+            }
+        }
+    }
+
+    if (maxSlots > 0 && count >= maxSlots) {
+        std::cout << "[GAGAL] Slot turnamen sudah penuh!\n";
+        return;
+    }
+
+    long long feeAmount = 0;
+    if (baru && sel.size() > 12 && !parseRupiah(sel[12], feeAmount, true)) {
+        std::cout << "[GAGAL] Fee turnamen tidak valid; pendaftaran dibatalkan.\n";
+        return;
+    }
+
+    std::string rules = "-";
+    if (baru && sel.size() >= 19 && !sel[18].empty()) rules = sel[18];
+    else if (!baru && sel.size() >= 6 && !sel[5].empty()) rules = sel[5];
+
+    std::string jadwal = baru ? sel[7] : "-";
+    if (baru && sel.size() >= 9 && !sel[8].empty() && sel[8] != "-" && sel[8] != sel[7]) {
+        jadwal += " s/d " + sel[8];
+    }
+
+    std::cout << "\n--- DETAIL TURNAMEN ---\n";
+    std::cout << "Turnamen        : " << sel[1] << " (" << sel[2] << ")\n";
+    std::cout << "Jadwal Main     : " << jadwal << "\n";
+    std::cout << "Venue           : " << (baru ? sel[4] : "-") << "\n";
+    std::cout << "Rules           : " << rules << "\n";
+    if (feeAmount == 0) {
+        std::cout << "Fee Registrasi  : - (Gratis)\n";
+    } else {
+        std::cout << "Fee Registrasi  : Rp" << formatRupiah(feeAmount) << " per tim\n";
+    }
+
+    std::string teamName;
+    std::cout << "Masukkan Nama Tim (0 untuk batal): ";
+    std::getline(std::cin, teamName);
+    if (teamName == "0" || teamName.empty()) return;
+
+    if (feeAmount > 0) {
+        std::string feeInput;
+        std::cout << "Masukkan nominal fee (Rp" << formatRupiah(feeAmount)
+                  << ", 0 untuk batal): ";
+        std::getline(std::cin, feeInput);
+        long long enteredAmount = 0;
+        if (feeInput == "0") return;
+        if (!parseRupiah(feeInput, enteredAmount, false) || enteredAmount != feeAmount) {
+            std::cout << "[GAGAL] Nominal tidak sesuai. Pendaftaran turnamen dibatalkan.\n";
+            return;
+        }
+    }
+
+    if (!FileManager::appendToFile("data/participants.csv", sel[0] + "," + sel[1] + "," + teamName + "," + username)) {
+        std::cout << "[ERROR] Gagal menyimpan pendaftaran tim.\n";
+        return;
+    }
+
+    std::string accPath = "data/accounts/" + username + ".csv";
+    if (!FileManager::readFile(accPath).empty()) {
+        if (!FileManager::appendToFile(accPath, "," + sel[1] + "," + sel[2] + "," + jadwal + "," + teamName + ",-,0," + (baru ? sel[4] : "-"))) {
+            std::cout << "[ERROR] Pendaftaran tersimpan, tetapi riwayat akun gagal diperbarui.\n";
+        }
+    }
+
+    if (!baru && maxSlots > 0 && (count + 1) >= maxSlots) {
+        std::vector<Tournament> legacy = Tournament::loadTournaments();
+        for (Tournament& t : legacy) {
+            if (t.getId() == sel[0]) { t.setStatus("Full"); break; }
+        }
+        if (!legacy.empty() && !Tournament::updateAllTournaments(legacy)) {
+            std::cout << "[ERROR] Pendaftaran tersimpan, tetapi status slot turnamen gagal diperbarui.\n";
+        }
+    }
+    Tournament::refreshStatuses();
+    std::cout << "[SUKSES] Tim \"" << teamName << "\" berhasil didaftarkan!\n";
+}
+void Participant::viewJoinedTournaments() {
+    std::vector<std::string> pLines = FileManager::readFile("data/participants.csv");
+    std::vector<std::string> tLines = FileManager::readFile("data/tournament.csv");
+
+    const std::vector<size_t> widths = {8, 14, 16, 22, 10, 14};
+    printTableHeader({"ID", "Turnamen", "Tim", "Tgl Main", "Game", "Venue"}, widths);
+
+    bool ada = false;
+    for (const std::string& pl : pLines) {
+        std::vector<std::string> pc = splitCsv(pl);
+        if (pc.size() >= 4 && pc[3] == username) {
+            ada = true;
+            std::string tgl = "-", game = "-", venue = "-";
+            for (const std::string& tl : tLines) {
+                std::vector<std::string> tc = splitCsv(tl);
+                if (tc.size() >= 5 && tc[0] == pc[0]) {
+                    bool baru = (tc.size() >= 15);
+                    game = tc[2];
+                    if (baru && !tc[7].empty()) {
+                        tgl = tc[7];
+                        if (tc.size() >= 9 && !tc[8].empty() && tc[8] != "-" && tc[8] != tc[7]) {
+                            tgl += " s/d " + tc[8];
+                        }
+                    }
+                    venue = (baru && !tc[4].empty()) ? tc[4] : "-";
+                    break;
                 }
             }
+            printTableRow({pc[0], pc[1], pc[2], tgl, game, venue}, widths);
         }
+    }
+    if (!ada) {
+        std::cout << "Kamu belum mendaftarkan tim ke turnamen mana pun.\n";
+        printTableRow({"-", "-", "-", "-", "-", "-"}, widths);
+    }
+    printTableBorder(widths);
+}
 
-        std::cout << "ID: " << t.getId() 
-                  << " | Nama: " << t.getName() 
-                  << " | Game: " << t.getGame() 
-                  << " | Slot: " << currentCount << "/" << t.getMaxSlots() 
-                  << " | Status: " << t.getStatus() << "\n";
+void Participant::menuProfile() {
+    int choice = 0;
+    while (choice != 4) {
+        std::cout << "\n--- PROFILE (" << username << ") ---\n";
+        std::cout << "1. Lihat Riwayat Turnamen\n";
+        std::cout << "2. Ubah Password\n";
+        std::cout << "3. Hapus Akun\n";
+        std::cout << "4. Kembali\n";
+        choice = readChoice("Pilih (1-4): ");
+
+        if (choice == 1) viewTournamentHistory();
+        else if (choice == 2) changePassword();
+        else if (choice == 3) {
+            deleteAccount();
+            if (username.empty()) return;
+        }
+        else if (choice != 4) std::cout << "[ERROR] Pilihan salah!\n";
     }
 }
 
-// 2. Daftar Turnamen dengan validasi slot & status
-void Participant::registerTournament() {
-    viewActiveTournaments();
-    
-    std::string targetId;
-    std::cout << "\nMasukkan ID Turnamen yang ingin didaftar: ";
-    std::cin >> targetId;
-    std::cin.ignore();
+void Participant::viewTournamentHistory() {
+    std::vector<std::string> lines = FileManager::readFile("data/accounts/" + username + ".csv");
 
-    // Cek apakah turnamen valid dan statusnya Open
-    std::vector<Tournament> tournaments = Tournament::loadTournaments();
-    Tournament* selectedTourney = nullptr;
-    
-    for (Tournament& t : tournaments) {
-        if (t.getId() == targetId) {
-            selectedTourney = &t;
-            break;
-        }
-    }
+    const std::vector<size_t> widths = {15, 10, 17, 14, 4, 11, 15};
+    printTableHeader({"Turnamen", "Game", "Tgl Main", "Tim", "#", "Prize", "Venue"},
+                     widths);
 
-    if (!selectedTourney) {
-        std::cout << "Turnamen dengan ID tersebut tidak ditemukan!\n";
-        return;
-    }
+    bool ada = false;
+    bool revenueValid = true;
+    long long totalRevenue = 0;
+    for (size_t i = 1; i < lines.size(); ++i) {
+        std::vector<std::string> c = splitCsv(lines[i]);
+        if (c.size() >= 8 && !c[1].empty() && c[1] != "-") {
+            ada = true;
+            printTableRow({c[1], c[2], c[3], c[4], c[5], c[6], c[7]}, widths);
 
-    if (selectedTourney->getStatus() != "Open" && selectedTourney->getStatus() != "OPEN") {
-        std::cout << "Gagal! Pendaftaran untuk turnamen ini sudah ditutup.\n";
-        return;
-    }
-
-    // Hitung jumlah peserta yang sudah terdaftar di turnamen ini
-    std::vector<std::string> participantLines = FileManager::readFile("data/participants.csv");
-    int currentRegisteredCount = 0;
-    
-    for (const std::string& line : participantLines) {
-        std::stringstream ss(line);
-        std::string sId;
-        if (std::getline(ss, sId, ',')) {
-            if (sId == targetId) {
-                currentRegisteredCount++;
+            long long prize = 0;
+            if (!parseRupiah(c[6], prize, true)) {
+                std::cout << "[ERROR] Nilai hadiah tidak valid pada baris riwayat akun "
+                          << (i + 1) << ".\n";
+                revenueValid = false;
+            } else if (prize > std::numeric_limits<long long>::max() - totalRevenue) {
+                std::cout << "[ERROR] Total hadiah melampaui batas nominal yang dapat dihitung.\n";
+                revenueValid = false;
+            } else {
+                totalRevenue += prize;
             }
         }
     }
-
-    if (currentRegisteredCount >= selectedTourney->getMaxSlots()) {
-        std::cout << "Slot turnamen ini sudah Penuh! Coba turnamen lain.\n";
-        return;
+    if (!ada) {
+        std::cout << "Belum ada riwayat turnamen.\n";
+        printTableRow({"-", "-", "-", "-", "-", "-", "-"}, widths);
     }
-
-    // Input nama tim
-    std::string teamName;
-    std::cout << "Masukkan Nama Tim eSports kamu: ";
-    std::getline(std::cin, teamName);
-
-    // Format CSV: TournamentID,NamaTour,NamaTim,NamaLeader
-    std::string record = selectedTourney->getId() + "," +
-                         selectedTourney->getName() + "," +
-                         teamName + "," +
-                         username; // Username akun yang lagi login otomatis jadi Leader
-
-    FileManager::appendToFile("data/participants.csv", record);
-    
-    // --- FITUR OTOMATIS: CEK APAKAH SLOT JADI PENUH SETELAH PENDAFTARAN INI ---
-    participantLines = FileManager::readFile("data/participants.csv");
-    int updatedCount = 0;
-    for (const std::string& line : participantLines) {
-        std::stringstream ss(line);
-        std::string sId;
-        if (std::getline(ss, sId, ',')) {
-            if (sId == selectedTourney->getId()) {
-                updatedCount++;
-            }
-        }
-    }
-
-    // Jika jumlah peserta sudah pas atau melebihi max slot, ubah status jadi Full
-    if (updatedCount >= selectedTourney->getMaxSlots()) {
-        std::vector<Tournament> allTournaments = Tournament::loadTournaments();
-        for (Tournament& t : allTournaments) {
-            if (t.getId() == selectedTourney->getId()) {
-                t.setStatus("Full");
-                break;
-            }
-        }
-        Tournament::updateAllTournaments(allTournaments);
-    }
-    // -----------------------------------------------------------------------
-
-    std::cout << "Tim \"" << teamName << "\" berhasil terdaftar di turnamen " << selectedTourney->getName() << "!\n";
-    if (updatedCount >= selectedTourney->getMaxSlots()) {
-        std::cout << "[INFO] Slot turnamen telah terpenuhi. Status turnamen otomatis berubah menjadi FULL!\n";
+    printTableBorder(widths);
+    if (revenueValid) {
+        std::cout << "Total Revenue Hadiah: Rp" << formatRupiah(totalRevenue) << "\n";
+    } else {
+        std::cout << "[ERROR] Total revenue hadiah tidak dapat dihitung dari riwayat di atas.\n";
     }
 }
 
-// 3. Cek status tim / riwayat turnamen yang pernah diikuti user
-void Participant::viewMyTeamStatus() {
-    std::vector<std::string> lines = FileManager::readFile("data/participants.csv");
-    
-    std::cout << "\n--- RIWAYAT TIM & TURNAMEN SAYA ---\n";
-    bool found = false;
-    
-    for (const std::string& line : lines) {
-        std::stringstream ss(line);
-        std::string tId, tName, teamName, leader;
+void Participant::changePassword() {
+    std::string accPath = "data/accounts/" + username + ".csv";
+    std::vector<std::string> lines = FileManager::readFile(accPath);
+    if (lines.size() < 2) { std::cout << "[ERROR] File akun tidak ditemukan!\n"; return; }
 
-        if (std::getline(ss, tId, ',') &&
-            std::getline(ss, tName, ',') &&
-            std::getline(ss, teamName, ',') &&
-            std::getline(ss, leader, ',')) {
-            
-            // Filter berdasarkan username leader yang lagi login
-            if (leader == username) {
-                found = true;
-                std::cout << "- Turnamen: " << tName 
-                          << " | Nama Tim: " << teamName 
-                          << " | Status Leader: " << leader << " (Kamu)\n";
-            }
-        }
+    std::string oldPass, newPass, confirmPass;
+    std::cout << "\nMasukkan Password Lama : "; std::cin >> oldPass;
+    std::vector<std::string> row2 = splitCsv(lines[1]);
+    if (row2.empty() || row2[0] != oldPass) {
+        std::cin.ignore(10000, '\n');
+        std::cout << "[GAGAL] Password lama salah!\n";
+        return;
     }
 
-    if (!found) {
-        std::cout << "Kamu belum mendaftarkan tim ke turnamen manapun.\n";
+    std::cout << "Masukkan Password Baru : "; std::cin >> newPass;
+    std::cout << "Konfirmasi Password    : "; std::cin >> confirmPass;
+    std::cin.ignore(10000, '\n');
+    if (newPass != confirmPass || newPass.empty()) {
+        std::cout << "[GAGAL] Konfirmasi password tidak cocok!\n";
+        return;
+    }
+
+    row2[0] = newPass;
+    std::string rebuilt;
+    for (size_t i = 0; i < row2.size(); ++i) {
+        rebuilt += row2[i] + (i + 1 < row2.size() ? "," : "");
+    }
+    lines[1] = rebuilt;
+    if (!FileManager::writeAll(accPath, lines)) {
+        std::cout << "[ERROR] Password tidak berhasil disimpan.\n";
+        return;
+    }
+    password = newPass;
+    std::cout << "[SUKSES] Password berhasil diubah!\n";
+}
+
+void Participant::deleteAccount() {
+    std::string accPath = "data/accounts/" + username + ".csv";
+    std::vector<std::string> lines = FileManager::readFile(accPath);
+    if (lines.size() < 2) {
+        std::cout << "[ERROR] File akun tidak ditemukan!\n";
+        return;
+    }
+
+    std::string confirmPass, confirmChoice;
+       std::cout << "\n--- HAPUS AKUN PERMANEN ---\n";
+    std::cout << "1. Lanjutkan Hapus Akun\n";
+    std::cout << "2. Kembali\n";
+    int subChoice = readChoice("Pilih (1-2): ");
+    if (subChoice != 1) {
+        std::cout << "Penghapusan akun dibatalkan.\n";
+        return;
+    }
+
+    std::cout << "Masukkan Password untuk konfirmasi : ";
+    std::cin >> confirmPass;
+
+    std::vector<std::string> row2 = splitCsv(lines[1]);
+    if (row2.empty() || row2[0] != confirmPass) {
+        std::cin.ignore(10000, '\n');
+        std::cout << "[GAGAL] Password salah! Penghapusan akun dibatalkan.\n";
+        return;
+    }
+
+    std::cout << "Yakin ingin menghapus akun \"" << username << "\" secara permanen? (y/n): ";
+    std::cin >> confirmChoice;
+    std::cin.ignore(10000, '\n');
+
+    if (confirmChoice == "y" || confirmChoice == "Y") {
+        if (std::remove(accPath.c_str()) == 0) {
+            std::cout << "[SUKSES] Akun \"" << username << "\" berhasil dihapus. Mengeluarkan sesi...\n";
+            username = "";
+        } else {
+            std::cout << "[ERROR] Gagal menghapus file akun!\n";
+        }
+    } else {
+        std::cout << "Penghapusan akun dibatalkan.\n";
     }
 }
